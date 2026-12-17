@@ -1,8 +1,10 @@
 
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/di/providers.dart';
+import '../../../app/router/app_router.dart';
 
 class SecurityMfaScreen extends ConsumerWidget {
   const SecurityMfaScreen({super.key});
@@ -11,6 +13,13 @@ class SecurityMfaScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     return Scaffold(
       appBar: AppBar(
+        leading: IconButton(
+          tooltip: 'Regresar',
+          icon: const Icon(Icons.arrow_back_rounded),
+          onPressed: () => context.canPop()
+              ? context.pop()
+              : context.go(AppRoutes.dashboard),
+        ),
         title: const Text('Seguridad MFA'),
       ),
       body: ListView(

@@ -29,6 +29,13 @@ class _CreateUserScreenState extends ConsumerState<CreateUserScreen> {
   String? _errorMessage;
   String? _requestId;
   String? _successMessage;
+  late Future<bool> _permissionFuture;
+
+  @override
+  void initState() {
+    super.initState();
+    _permissionFuture = _canCreateUsers();
+  }
 
   @override
   void dispose() {
@@ -97,10 +104,10 @@ class _CreateUserScreenState extends ConsumerState<CreateUserScreen> {
         NavDestinationItem(label: 'Seguridad MFA', icon: Icons.security_outlined, route: AppRoutes.security),
         NavDestinationItem(label: 'Cambiar contraseña', icon: Icons.lock_reset_outlined, route: AppRoutes.changePassword),
       ],
-      onNavigate: (route) => context.go(route),
+      onNavigate: (route) => context.push(route),
       onLogout: () => ref.read(authProvider.notifier).logout(),
       body: FutureBuilder<bool>(
-        future: _canCreateUsers(),
+        future: _permissionFuture,
         builder: (context, snapshot) {
           if (!snapshot.hasData) return const Center(child: CircularProgressIndicator());
           if (snapshot.data != true) {

@@ -1,71 +1,96 @@
-# HORTIGEN Flutter — integración API Auth 0.4.1
+# HORTIGEN Flutter — aplicación móvil integrada con Auth 0.4.1
 
-## Configuración de API
+Este paquete contiene únicamente el proyecto Flutter. La API no se modifica ni se incluye en este ZIP.
 
-La URL base ahora apunta a la raíz de la API (`/api/v1`), porque la versión 0.4.1 separa los módulos `identity`, `access` y `organization`.
+## 1. Configurar la conexión con tu API local
 
-Desarrollo (valor predeterminado): `http://192.168.10.135:3070/api/v1`
+La app admite dos espacios de rutas, de acuerdo con el registro real de Fastify en HORTIGEN Auth 0.4.1:
 
-Para sobrescribirla:
+- Salud: `GET /health/live` y `GET /health/ready` en la raíz del servidor.
+- Identity, Access y Organization: bajo `/api/v1`.
 
-```powershell
-flutter run --dart-define=API_BASE_URL=http://192.168.10.135:3070/api/v1
-```
+La app resuelve automáticamente esos prefijos. En Android físico, usa la IP LAN del PC donde se ejecuta la API; el teléfono y el PC deben estar en la misma red Wi-Fi y el firewall debe permitir el puerto 3070.
 
-Para un emulador Android, sustituye la IP por la dirección que pueda alcanzar el emulador (por ejemplo, `10.0.2.2` cuando el backend corre en el host). Para un teléfono físico, utiliza la IP LAN del equipo que ejecuta la API y asegúrate de que ambos dispositivos estén en la misma red.
-
-Para Flutter Web, agrega el origen real de desarrollo/producción a `WEB_ALLOWED_ORIGINS` en el backend (incluyendo esquema y puerto, sin barra final). El refresh web usa cookie `HttpOnly`; el navegador debe enviar el `Origin` permitido.
-
-Producción exige HTTPS:
+La dirección predeterminada de desarrollo en esta copia es `http://192.168.10.156:3070/api/v1`. Si la IP de tu PC es distinta, ejecuta con la IP real:
 
 ```powershell
-flutter build apk --release --dart-define=APP_ENV=production --dart-define=API_BASE_URL=https://api.tudominio.com/api/v1
+flutter run --dart-define=API_BASE_URL=http://IP_DE_TU_PC:3070/api/v1
 ```
 
-No se incluyen claves, contraseñas, tokens ni archivos `.env` del backend en esta aplicación.
+Para un emulador Android, usa una dirección alcanzable desde el emulador (habitualmente `10.0.2.2` para acceder al host desde el emulador estándar):
 
-## Cambios incluidos
+```powershell
+flutter run --dart-define=API_BASE_URL=http://10.0.2.2:3070/api/v1
+```
 
-- API base actualizada a `/api/v1`; los endpoints de identidad ahora se llaman con prefijo `/identity`.
-- `ApiClient` admite GET, POST, PATCH, PUT y DELETE, parámetros query y cuerpos JSON.
-- Explorador autenticado con los 31 endpoints documentados en la API 0.4.1: health, identity, usuarios, roles y organización.
-- Panel de administración que decodifica los roles y permisos del JWT para mostrar el acceso efectivo de la sesión. Esto solo controla la presentación; la autorización real siempre la aplica el backend.
-- La creación de usuarios existente utiliza `POST /identity/users`.
-- Dashboard que oculta accesos de administración y creación de usuarios cuando el JWT no contiene los permisos correspondientes.
-- Biometría multiplataforma para los targets nativos configurados. El refresh token se mantiene en almacenamiento seguro del sistema.
-- Al abrir la aplicación, si hay biometría disponible se exige desbloqueo biométrico antes de renovar la sesión. Si no hay biometría, se limpian las credenciales persistidas y se exige iniciar sesión con contraseña y TOTP.
-- La renovación automática durante una sesión ya desbloqueada sigue usando el endpoint móvil de refresh; el servidor rota y valida la sesión.
-- Permiso `USE_BIOMETRIC` e INTERNET añadidos a Android. El tráfico HTTP claro queda habilitado únicamente en el manifiesto de debug.
+El manifiesto de `debug` permite HTTP local solo durante desarrollo. Para release/producción configura HTTPS; producción rechaza una URL que no comience por `https://`.
 
-## Prueba de endpoints
+## 2. Instalación y ejecución
 
-En el panel, abre **Administración y pruebas**. Selecciona la operación, sustituye los marcadores `{userId}`, `{areaId}`, `{sectionId}`, `{roleId}` o `{assignmentId}` por identificadores reales y completa el JSON. Las peticiones protegidas llevan el access token de la sesión actual.
-
-Los errores 401, 403, 404, 409, 429 y 503 son resultados válidos de prueba y deben interpretarse según el contrato de la API. No se debe intentar eludir un 403 desde Flutter.
-
-## Permisos y alcance
-
-El panel lee `roles` y `permissions` del JWT. Por eso, después de cambiar roles o asignaciones, vuelve a iniciar sesión para obtener un token actualizado. El backend sigue siendo la autoridad final: valida cada permiso y el alcance jerárquico de usuarios. La aplicación no confía en el rol mostrado en pantalla como mecanismo de seguridad.
-
-## Limitaciones detectadas en el contrato API entregado
-
-La versión 0.4.1 no expone endpoints para:
-- Cambiar contraseña desde una sesión autenticada con contraseña actual.
-- Volver a enrolar, consultar o desactivar TOTP desde una sesión ya iniciada.
-- Consultar un perfil propio sin el permiso `users.read`.
-- Consultar auditoría o administrar el catálogo de permisos.
-
-Las pantallas correspondientes no envían peticiones inventadas. El cambio de contraseña obligatorio durante el desafío inicial y el enrolamiento TOTP de primer acceso sí permanecen implementados.
-
-## Verificación
-
-El entorno de trabajo no dispone de Flutter/Dart SDK, por lo que no fue posible ejecutar `flutter pub get`, `flutter analyze`, pruebas ni builds. Al abrir el proyecto en tu equipo ejecuta:
+Desde la carpeta `hortigen_app`:
 
 ```powershell
 flutter pub get
 flutter analyze
 flutter test
-flutter run --dart-define=API_BASE_URL=http://192.168.10.135:3070/api/v1
+flutter run --dart-define=API_BASE_URL=http://IP_DE_TU_PC:3070/api/v1
 ```
 
-Antes de producción, prueba con usuarios ROOT_ADMIN, ADMINISTRATOR, MANAGER, OPERATOR/VIEWER y un usuario sin rol. Verifica también las respuestas 403/404 en backend; la interfaz no sustituye esas validaciones.
+Para generar un APK de prueba:
+
+```powershell
+flutter build apk --debug --dart-define=API_BASE_URL=http://IP_DE_TU_PC:3070/api/v1
+```
+
+El archivo se genera en `build/app/outputs/flutter-apk/app-debug.apk`.
+
+## 3. Navegación
+
+- Las pantallas secundarias muestran una flecha de regreso.
+- El botón Atrás de Android y el gesto de borde usan la pila de navegación de GoRouter.
+- Los accesos del dashboard agregan rutas a la pila en lugar de reemplazar la pantalla anterior.
+- El menú lateral se cierra como menú, sin retirar la página actual.
+- Los desafíos obligatorios de cambio de contraseña y MFA siguen protegidos por las reglas de redirección; regresar no permite saltarse esos pasos.
+- Las transiciones son breves y respetan la preferencia del sistema para reducir animaciones.
+
+## 4. Explorador de endpoints
+
+El explorador móvil contiene las 31 operaciones encontradas en los archivos de rutas de la API 0.4.1. La app utiliza el método HTTP, la sección y el espacio URL que corresponden al registro Fastify:
+
+- Salud: `/health/...` (raíz del servidor).
+- Identidad y usuarios: `/api/v1/identity/...`.
+- Roles y acceso: `/api/v1/access/...`.
+- Organización: `/api/v1/organization/...`.
+
+Los parámetros dinámicos usan el formato Fastify `:userId`, `:areaId`, `:sectionId`, `:roleId` y `:assignmentId`; el explorador los presenta como campos y los sustituye antes de enviar la petición. El método y la necesidad de access token se determinan por la operación seleccionada. Los cuerpos y query params se muestran como JSON editable de ejemplo: revisa los UUID, códigos de área, permisos, tokens de desafío y demás valores antes de ejecutar.
+
+Los permisos del JWT se muestran únicamente como referencia visual. La API conserva la autoridad sobre autenticación, autorización y alcance jerárquico.
+
+## 5. Compatibilidad y recursos
+
+- `minSdk = 26`: Android 8.0 (API 26) es la versión mínima objetivo de esta app; dispositivos Android modernos también quedan dentro del rango.
+- Se mantienen las versiones del toolchain Android incluidas en el proyecto Flutter recibido, Java 17 y compilación Android actual.
+- Las transiciones usan animaciones breves; no se agregaron motores de animación, fondos de video ni efectos pesados.
+- Las listas usan desplazamiento normal y la vista de respuesta del explorador limita su vista previa para evitar desplegar cargas JSON grandes en una sola pasada.
+- Se cachea la lectura inicial de permisos del formulario de alta para evitar decodificar el JWT en cada reconstrucción.
+
+La compatibilidad de instalación no garantiza el mismo rendimiento en todos los teléfonos de 2 GB de RAM: debe validarse en el dispositivo físico, especialmente con otras apps abiertas y con respuestas API grandes.
+
+## 6. Seguridad y límites del contrato
+
+- Tokens nativos almacenados mediante `flutter_secure_storage`.
+- La huella desbloquea localmente las credenciales y después se solicita la renovación móvil del backend.
+- La sesión solo se limpia automáticamente cuando el refresh es rechazado con HTTP 401; un error de red, 404 o 500 no se presenta por sí solo como expiración.
+- Las pantallas no invocan endpoints que no existen en el contrato entregado. La versión 0.4.1 no ofrece cambio de contraseña desde una sesión autenticada con contraseña actual, administración de TOTP posterior al login ni consulta de auditoría.
+
+## 7. Alcance de validación de este paquete
+
+Se contrastó el catálogo Flutter con los archivos de rutas Fastify suministrados: 31 operaciones, sin rutas faltantes o sobrantes, con prefijos correctos y parámetros dinámicos en formato `:param`. También se revisaron las importaciones relativas y los puntos de inyección principales.
+
+En el entorno de generación no está instalado Flutter/Dart, por lo que no se pudo ejecutar `flutter analyze`, `flutter test` ni construir APK. Ejecuta esos comandos en tu PC antes de distribuir la app. Tampoco se ha realizado una prueba física en Android 8 con 2 GB de RAM; esa validación final requiere el dispositivo de destino.
+
+## Referencias de plataforma
+
+- Flutter: [plataformas Android compatibles](https://docs.flutter.dev/reference/supported-platforms).
+- Android: [Android 8.0 y API level 26](https://developer.android.com/about/versions/oreo/android-8.0).
+- Flutter: [gesto de retroceso predictivo de Android](https://docs.flutter.dev/platform-integration/android/predictive-back).

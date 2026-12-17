@@ -3,6 +3,7 @@ import '../../app/config/app_config.dart';
 import '../errors/error_mapper.dart';
 import '../security/token_storage.dart';
 import 'session_refresh_coordinator.dart';
+import 'api_route_resolver.dart';
 
 class ApiResponse {
   const ApiResponse({required this.statusCode, required this.data});
@@ -17,7 +18,7 @@ class ApiClient {
     required void Function() onSessionExpired,
   }) : _dio = Dio(
           BaseOptions(
-            baseUrl: config.apiBaseUrl,
+            baseUrl: config.apiOrigin,
             connectTimeout: const Duration(seconds: 15),
             receiveTimeout: const Duration(seconds: 20),
             headers: const {
@@ -29,7 +30,7 @@ class ApiClient {
         ) {
     final refreshDio = Dio(
       BaseOptions(
-        baseUrl: config.apiBaseUrl,
+        baseUrl: config.apiOrigin,
         connectTimeout: const Duration(seconds: 15),
         receiveTimeout: const Duration(seconds: 15),
         headers: const {'Content-Type': 'application/json'},
@@ -39,7 +40,6 @@ class ApiClient {
     final refreshCoordinator = SessionRefreshCoordinator(
       refreshDio: refreshDio,
       tokenStorage: tokenStorage,
-      config: config,
       onSessionExpired: onSessionExpired,
     );
     _dio.interceptors.add(
@@ -60,8 +60,9 @@ class ApiClient {
     Map<String, String>? extraHeaders,
   }) async {
     try {
+      final requestPath = ApiRouteResolver.resolve(path);
       final response = await _dio.post<dynamic>(
-        path,
+        requestPath,
         data: body,
         options: Options(
           headers: extraHeaders,
@@ -85,8 +86,9 @@ class ApiClient {
     bool requiresAuth = true,
   }) async {
     try {
+      final requestPath = ApiRouteResolver.resolve(path);
       final response = await _dio.request<dynamic>(
-        path,
+        requestPath,
         data: body,
         queryParameters: query,
         options: Options(
@@ -135,15 +137,15 @@ class _AuthInterceptor extends Interceptor {
   final Dio _dio;
 
   static const _excludedRefreshPaths = {
-    '/identity/login',
-    '/identity/password/change',
-    '/identity/mfa/totp/enrollment',
-    '/identity/mfa/totp/enrollment/verify',
-    '/identity/mfa/totp/login/verify',
-    '/identity/mfa/totp/login/verify/mobile',
-    '/identity/session/refresh',
-    '/identity/session/refresh/mobile',
-    '/identity/session/logout',
+    '/api/v1/identity/login',
+    '/api/v1/identity/password/change',
+    '/api/v1/identity/mfa/totp/enrollment',
+    '/api/v1/identity/mfa/totp/enrollment/verify',
+    '/api/v1/identity/mfa/totp/login/verify',
+    '/api/v1/identity/mfa/totp/login/verify/mobile',
+    '/api/v1/identity/session/refresh',
+    '/api/v1/identity/session/refresh/mobile',
+    '/api/v1/identity/session/logout',
   };
 
   @override

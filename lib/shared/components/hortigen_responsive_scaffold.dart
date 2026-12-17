@@ -58,7 +58,12 @@ class HortigenResponsiveScaffold extends StatelessWidget {
             Expanded(
               child: Column(
                 children: [
-                  _TopHeader(title: title),
+                  _TopHeader(
+                    title: title,
+                    onBack: Navigator.of(context).canPop()
+                        ? () => Navigator.of(context).maybePop()
+                        : null,
+                  ),
                   Expanded(
                     child: Align(
                       alignment: Alignment.topCenter,
@@ -78,6 +83,20 @@ class HortigenResponsiveScaffold extends StatelessWidget {
 
     return Scaffold(
       appBar: AppBar(
+        automaticallyImplyLeading: false,
+        leading: Navigator.of(context).canPop()
+            ? IconButton(
+                tooltip: 'Regresar',
+                icon: const Icon(Icons.arrow_back_rounded),
+                onPressed: () => Navigator.of(context).maybePop(),
+              )
+            : Builder(
+                builder: (drawerContext) => IconButton(
+                  tooltip: 'Abrir menú',
+                  icon: const Icon(Icons.menu_rounded),
+                  onPressed: () => Scaffold.of(drawerContext).openDrawer(),
+                ),
+              ),
         title: Text(
           title,
           style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 19),
@@ -91,18 +110,22 @@ class HortigenResponsiveScaffold extends StatelessWidget {
       ),
       drawer: Drawer(
         backgroundColor: AppColors.surface,
-        child: SafeArea(
-          child: _SidebarContent(
-            currentRoute: currentRoute,
-            destinations: destinations,
-            onNavigate: (route) {
-              Navigator.of(context).pop();
-              onNavigate(route);
-            },
-            onLogout: () {
-              Navigator.of(context).pop();
-              onLogout();
-            },
+        child: Builder(
+          builder: (drawerContext) => SafeArea(
+            child: _SidebarContent(
+              currentRoute: currentRoute,
+              destinations: destinations,
+              onNavigate: (route) {
+                // A drawer is part of Scaffold, not a Navigator route.
+                // Close the drawer explicitly so Back does not pop the page.
+                Scaffold.of(drawerContext).closeDrawer();
+                onNavigate(route);
+              },
+              onLogout: () {
+                Scaffold.of(drawerContext).closeDrawer();
+                onLogout();
+              },
+            ),
           ),
         ),
       ),
@@ -118,8 +141,9 @@ class HortigenResponsiveScaffold extends StatelessWidget {
 }
 
 class _TopHeader extends StatelessWidget {
-  const _TopHeader({required this.title});
+  const _TopHeader({required this.title, this.onBack});
   final String title;
+  final VoidCallback? onBack;
 
   @override
   Widget build(BuildContext context) {
@@ -131,13 +155,27 @@ class _TopHeader extends StatelessWidget {
         border: Border(bottom: BorderSide(color: AppColors.border, width: 1)),
       ),
       alignment: Alignment.centerLeft,
-      child: Text(
-        title,
-        style: const TextStyle(
-          fontSize: 20,
-          fontWeight: FontWeight.w700,
-          color: AppColors.textPrimary,
-        ),
+      child: Row(
+        children: [
+          if (onBack != null) ...[
+            IconButton(
+              tooltip: 'Regresar',
+              onPressed: onBack,
+              icon: const Icon(Icons.arrow_back_rounded),
+            ),
+            const SizedBox(width: 8),
+          ],
+          Expanded(
+            child: Text(
+              title,
+              style: const TextStyle(
+                fontSize: 20,
+                fontWeight: FontWeight.w700,
+                color: AppColors.textPrimary,
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }

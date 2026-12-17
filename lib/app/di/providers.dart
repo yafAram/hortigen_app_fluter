@@ -20,7 +20,7 @@ final refreshCoordinatorProvider = Provider<SessionRefreshCoordinator>((ref) {
   final config = ref.watch(appConfigProvider);
   final storage = ref.watch(tokenStorageProvider);
   final refreshDio = Dio(BaseOptions(
-    baseUrl: config.apiBaseUrl,
+    baseUrl: config.apiOrigin,
     connectTimeout: const Duration(seconds: 15),
     receiveTimeout: const Duration(seconds: 15),
     headers: const {'Content-Type': 'application/json'},
@@ -29,7 +29,6 @@ final refreshCoordinatorProvider = Provider<SessionRefreshCoordinator>((ref) {
   return SessionRefreshCoordinator(
     refreshDio: refreshDio,
     tokenStorage: storage,
-    config: config,
     onSessionExpired: () => ref.read(authProvider.notifier).markSessionExpired(),
   );
 });

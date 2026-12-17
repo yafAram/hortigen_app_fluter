@@ -14,6 +14,18 @@ class AppConfig {
   final String apiBaseUrl;
   final String webOrigin;
 
+  /// Origin of the API server without the /api/v1 route prefix.
+  /// Dio receives this origin and ApiRouteResolver adds the correct path.
+  String get apiOrigin {
+    final uri = Uri.parse(apiBaseUrl);
+    var path = uri.path;
+    if (path.endsWith('/')) path = path.substring(0, path.length - 1);
+    if (path.endsWith('/api/v1')) {
+      path = path.substring(0, path.length - '/api/v1'.length);
+    }
+    return uri.replace(path: path).toString().replaceFirst(RegExp(r'/$'), '');
+  }
+
   static bool get isNativeClient =>
       !kIsWeb && (Platform.isAndroid || Platform.isIOS || Platform.isWindows || Platform.isMacOS);
   static bool get isAndroid => !kIsWeb && Platform.isAndroid;
@@ -57,12 +69,12 @@ class AppConfig {
         return 'https://staging-api.hortigen.com/api/v1';
       case AppEnvironment.development:
         if (!kIsWeb && Platform.isAndroid) {
-          return 'http://192.168.10.135:3070/api/v1';
+          return 'http://192.168.10.156:3070/api/v1';
         }
         if (kIsWeb) {
-          return 'http://192.168.10.135:3070/api/v1';
+          return 'http://192.168.10.156:3070/api/v1';
         }
-        return 'http://192.168.10.135:3070/api/v1';
+        return 'http://192.168.10.156:3070/api/v1';
     }
   }
 }

@@ -1,4 +1,7 @@
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+
+import '../../../app/router/app_router.dart';
 
 class ChangePasswordScreen extends StatelessWidget {
   const ChangePasswordScreen({super.key});
@@ -6,7 +9,16 @@ class ChangePasswordScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Contraseña de la cuenta')),
+      appBar: AppBar(
+        leading: IconButton(
+          tooltip: 'Regresar',
+          icon: const Icon(Icons.arrow_back_rounded),
+          onPressed: () => context.canPop()
+              ? context.pop()
+              : context.go(AppRoutes.dashboard),
+        ),
+        title: const Text('Contraseña de la cuenta'),
+      ),
       body: ListView(padding: const EdgeInsets.all(20), children: [
         Card(child: Padding(padding: const EdgeInsets.all(22), child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,

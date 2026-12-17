@@ -1,37 +1,54 @@
 import '../../../core/network/api_client.dart';
 import '../../authentication/data/models/auth_dtos.dart';
 
+/// Thin client for the first-access challenge endpoints supported by Auth 0.4.1.
+/// These operations are not available as authenticated account-management APIs.
 class AccountRepository {
   AccountRepository({required this._apiClient});
+
   final ApiClient _apiClient;
 
-  Future<void> changeAuthenticatedPassword({
-    required String currentPassword,
+  Future<LoginChallengeDto?> changePasswordWithChallenge({
+    required String challengeToken,
     required String newPassword,
   }) async {
-    await _apiClient.post(
-      '/password/change',
-      requiresAuth: true,
+    final data = await _apiClient.post(
+      '/identity/password/change',
+      requiresAuth: false,
       body: {
-        'currentPassword': currentPassword,
+        'challengeToken': challengeToken,
         'newPassword': newPassword,
       },
     );
+
+    if (data['challengeToken'] != null) {
+      return LoginChallengeDto.fromJson(data);
+    }
+    return null;
   }
 
-  Future<TotpEnrollmentDto> startAuthenticatedTotpEnrollment() async {
+  Future<TotpEnrollmentDto> startTotpEnrollment({
+    required String challengeToken,
+  }) async {
     final data = await _apiClient.post(
-      '/mfa/totp/enrollment',
-      requiresAuth: true,
+      '/identity/mfa/totp/enrollment',
+      requiresAuth: false,
+      body: {'challengeToken': challengeToken},
     );
     return TotpEnrollmentDto.fromJson(data);
   }
 
-  Future<void> verifyAuthenticatedTotpEnrollment(String code) async {
+  Future<void> verifyTotpEnrollment({
+    required String challengeToken,
+    required String code,
+  }) async {
     await _apiClient.post(
-      '/mfa/totp/enrollment/verify',
-      requiresAuth: true,
-      body: {'code': code.trim()},
+      '/identity/mfa/totp/enrollment/verify',
+      requiresAuth: false,
+      body: {
+        'challengeToken': challengeToken,
+        'code': code.trim(),
+      },
     );
   }
 }

@@ -4,13 +4,14 @@ import 'dart:async';
 import 'package:dio/dio.dart';
 
 import '../../app/config/app_config.dart';
+
 import '../security/token_storage.dart';
+import 'api_route_resolver.dart';
 
 class SessionRefreshCoordinator {
   SessionRefreshCoordinator({
     required this._refreshDio,
     required this._tokenStorage,
-    required AppConfig config,
     required this._onSessionExpired,
   });
 
@@ -57,7 +58,7 @@ class SessionRefreshCoordinator {
 
   Future<bool> _refreshWebSession() async {
     final response = await _refreshDio.post<dynamic>(
-      '/identity/session/refresh',
+      ApiRouteResolver.resolve('/identity/session/refresh'),
       options: Options(
         headers: const {'Cache-Control': 'no-cache'},
         extra: const {'withCredentials': true},
@@ -77,7 +78,7 @@ class SessionRefreshCoordinator {
     }
 
     final response = await _refreshDio.post<dynamic>(
-      '/identity/session/refresh/mobile',
+      ApiRouteResolver.resolve('/identity/session/refresh/mobile'),
       data: {
         'refreshToken': currentRefreshToken,
       },
